@@ -129,7 +129,7 @@ theorem IsLocalRing.of_isLocallyGenerated.{u} {F : Type*} {A : Type u}
   let _ : Algebra F K₁ := RingHom.fst K₁ K₂ |>.comp f' |>.comp (algebraMap F A) |>.toAlgebra
   let _ : Algebra F K₂ := RingHom.snd K₁ K₂ |>.comp f' |>.comp (algebraMap F A) |>.toAlgebra
   /- promote `f'` to an `F`-algebra homomorphism -/
-  let f : A →ₐ[F] (K₁ × K₂) := ⟨f', fun _ ↦ rfl⟩
+  let f : A →ₐ[F] (K₁ × K₂) := { f' with commutes' := fun _ ↦ rfl }
   have hf : Function.Surjective f := hf'
   /- compose `f` with projections on `K₁`... -/
   let f₁ := (AlgHom.fst F K₁ K₂).comp f
