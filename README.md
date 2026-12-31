@@ -9,26 +9,27 @@ Lean 4 formalization of the algorithmic characterization of local
 
 ## Main definitions
 
-  * `isLocalElement`: an element `a` of an `F`-algebra `A` is *local* iff
+  * `IsLocalElement`: an element `a` of an `F`-algebra `A` is *local* iff
     it belongs to a local `F`-subalgebra of `A`.
   * `localElements`: the set of all local elements in an `F`-algebra `A`.
-  * `isLocallyGenerated`: an `F`-algebra `A` is *locally generated* if
+  * `IsLocallyGenerated`: an `F`-algebra `A` is *locally generated* if
     the local elements of `A` generate `A` as a vector space over `F`.
-  * `absoluteTrace`: a non-trivial linear map `algebraicClosure F →ₗ[F] F`
-    in characteristic `0`.
 
 ## Main results
 
-  * `isLocalElement_integral`: if a local element `a` of an `F`-algebra `A` is
+  * `IsLocalElement.integral`: if a local element `a` of an `F`-algebra `A` is
     integral then it belongs to a finite-dimensional local `F`-subalgebra of `A`.
-  * `local_if_all_local`: if all elements of an `F`-algebra are local then
+  * `IsLocalRing.of_all_isLocalElement`: if all elements of an `F`-algebra are local then
     the algebra is local.
-  * `isLocalAlgebra_if_isLocallyGenerated`: generic theorem used to reduce: given
-    * `hPQ`: proof that `P F A` implies `Q F K` given a surjective `f : A →ₐ[F] K`;
-    * `hKK`: proof that `K₁ × K₂` cannot be locally generated if `Q F K₁` and `Q F K₂`;
+  * `exists_surjective_algHom_prod_of_not_isLocalRing`: a non-local `F`-algebra `A` admits
+    a surjective `F`-algebra homomorphism onto a product of two fields `K₁ × K₂`.
+  * `IsLocalRing.of_isLocallyGenerated`: generic theorem used to reduce: given
+    * `Q`: a property of field extensions of `F`;
+    * `hQ`: proof that `Q K` holds for every field `K` with a surjective `f : A →ₐ[F] K`;
+    * `hKK`: proof that `K₁ × K₂` cannot be locally generated if `Q K₁` and `Q K₂`;
 
-    an `F`-algebra `A` satisfying `P A` is local if it is locally generated.
-  * `isLocalRing_if_isLocallyGenerated_findim`: a finite-dimensional algebra is local
-    if it is locally generated.
-  * `isLocalRing_if_isLocallyGenerated_integral`: an integral (equivalently algebraic)
-    algebra is local if it is locally generated.
+    the `F`-algebra `A` is local if it is locally generated.
+  * `IsLocalRing.of_isLocallyGenerated_of_finiteDimensional`: a finite-dimensional algebra
+    is local if it is locally generated.
+  * `IsLocalRing.of_isLocallyGenerated_of_isIntegral_of_charZero`: an integral (equivalently
+    algebraic) algebra over a field of characteristic 0 is local if it is locally generated.

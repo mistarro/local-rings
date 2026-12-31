@@ -1,3 +1,5 @@
-import LocalRings.Basic
-import LocalRings.FiniteDimensional
-import LocalRings.IntegralCharZero
+module
+
+public import LocalRings.Basic
+public import LocalRings.FiniteDimensional
+public import LocalRings.IntegralCharZero

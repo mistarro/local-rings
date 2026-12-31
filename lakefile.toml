@@ -1,0 +1,18 @@
+name = "local-rings"
+defaultTargets = ["LocalRings"]
+
+[leanOptions]
+autoImplicit = false # prevents typos to be interpreted as new free variables
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+pp.proofs.withType = false
+maxSynthPendingDepth = 3
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false # no Mathlib-style copyright headers in this project
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "LocalRings"

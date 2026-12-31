@@ -1,8 +1,13 @@
-import Mathlib.FieldTheory.PurelyInseparable.Exponent
+module
+
+public import Mathlib.FieldTheory.PurelyInseparable.Exponent
+public import Mathlib.RingTheory.Trace.Defs
+
+public import LocalRings.Basic
+
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import Mathlib.RingTheory.Trace.Basic
-
-import LocalRings.Basic
+import Mathlib.Tactic.TypeStar
 
 /-!
 # Results for finite-dimensional algebras
@@ -12,6 +17,10 @@ import LocalRings.Basic
 * `IsLocalRing.of_isLocallyGenerated_of_finiteDimensional`: a finite-dimensional algebra is local
   if it is locally generated.
 -/
+
+public section
+
+section Frobenius
 
 variable (F : Type*) {E K : Type*} [Field F] [Field E] [Field K]
 variable [Algebra F E] [Algebra E K] [Algebra F K] [IsScalarTower F E K]
@@ -23,8 +32,7 @@ variable (p : ℕ) [ExpChar F p] [ExpChar E p]
 iterated Frobenius for purely inseparable one is non-trivial. -/
 theorem trace_comp_iterateFrobenius_ne_zero {s : ℕ} (hs : IsPurelyInseparable.exponent E K ≤ s) :
     (Algebra.trace F E).comp (IsPurelyInseparable.iterateFrobeniusₛₗ F E K p hs) ≠ 0 := by
-  have : ExpChar E p := expChar_of_injective_ringHom (algebraMap F E).injective p
-  simp [DFunLike.ne_iff]
+  simp only [ne_eq, DFunLike.ne_iff, LinearMap.coe_comp, Function.comp_apply, LinearMap.zero_apply]
   /- Trace is surjective, so there is `a : E` with `Algebra.trace F E a = 1` -/
   obtain ⟨a, ha⟩ := Algebra.trace_surjective F E 1
   refine ⟨algebraMap E K a, IsPurelyInseparable.iterateFrobeniusₛₗ_algebraMap F E K p hs a ▸ ?_⟩
@@ -38,6 +46,8 @@ theorem trace_comp_iterateFrobenius_ne_zero {s : ℕ} (hs : IsPurelyInseparable.
       neg_ne_zero]
     exact pow_ne_zero _ <| neg_ne_zero.mp hc
 
+end Frobenius
+
 section FiniteDimensional
 
 variable {F A K₁ K₂ : Type*}
@@ -47,8 +57,9 @@ variable [Field K₁] [Field K₂] [Algebra F K₁] [Algebra F K₂]
 open IntermediateField in
 /-- For finite-dimensional extensions `K₁`, `K₂` of `F`, the `F`-algebra `K₁ × K₂`
 is not locally generated. -/
-theorem not_isLocallyGenerated_of_findim [FiniteDimensional F K₁] [FiniteDimensional F K₂]
-    (p : ℕ) [ExpChar F p] : ¬isLocallyGenerated F (K₁ × K₂) := by
+theorem not_isLocallyGenerated_prod_of_finiteDimensional [FiniteDimensional F K₁]
+    [FiniteDimensional F K₂] : ¬IsLocallyGenerated F (K₁ × K₂) := by
+  obtain ⟨p, _⟩ := ExpChar.exists F
   let E₁ := separableClosure F K₁
   let E₂ := separableClosure F K₂
   have : IsPurelyInseparable E₁ K₁ := separableClosure.isPurelyInseparable F K₁
@@ -67,28 +78,26 @@ theorem not_isLocallyGenerated_of_findim [FiniteDimensional F K₁] [FiniteDimen
   let d : ℕ := Nat.gcd b₁ b₂
   have hb₁d : d ∣ b₁ := Nat.gcd_dvd_left b₁ b₂
   have hb₂d : d ∣ b₂ := Nat.gcd_dvd_right b₁ b₂
-  let a₁' := b₁ / d
-  let a₂' := b₂ / d
-  let a₁ : F := a₁'
-  let a₂ : F := a₂'
+  let a₁ : F := (b₁ / d : ℕ)
+  let a₂ : F := (b₂ / d : ℕ)
   /- Define the semilinear map `T : K₁ × K₂ →ₛₗ[σ] F`. -/
   let T₁ := Algebra.trace F E₁ ∘ₛₗ IsPurelyInseparable.iterateFrobeniusₛₗ F E₁ K₁ p hr₁ ∘ₛₗ
     LinearMap.fst F K₁ K₂
   let T₂ := Algebra.trace F E₂ ∘ₛₗ IsPurelyInseparable.iterateFrobeniusₛₗ F E₂ K₂ p hr₂ ∘ₛₗ
     LinearMap.snd F K₁ K₂
   let T : K₁ × K₂ →ₛₗ[_] F := a₂ • T₁ - a₁ • T₂
-  let U : Subspace F (K₁ × K₂) := LinearMap.ker T
-  /- Reduce the goal to show that `U` is a proper subspace and that local elements are in `U`. -/
-  refine lt_top_iff_ne_top.mp <| lt_of_le_of_lt (b := U) (Submodule.span_le.mpr ?_)
-    (lt_top_iff_ne_top.mpr ?_)
-  /- Show that `T` vanishes on local elements. -/
-  · intro ⟨α₁, α₂⟩ hα
+  intro hLG
+  /- `T` vanishes on local elements, hence everywhere. -/
+  have hT : T = 0 := by
+    refine hLG.linearMap_ext fun ⟨α₁, α₂⟩ hα ↦ ?_
     replace hα := hα.pow _ |>.minpoly_eq_minpoly (.of_finite F (α₁ ^ p ^ r, α₂ ^ p ^ r))
     rw [← IsPurelyInseparable.algebraMap_iterateFrobeniusₛₗ F E₁ K₁ p hr₁ α₁,
       ← IsPurelyInseparable.algebraMap_iterateFrobeniusₛₗ F E₂ K₂ p hr₂ α₂,
       minpoly.algebraMap_eq (algebraMap E₁ K₁).injective,
       minpoly.algebraMap_eq (algebraMap E₂ K₂).injective] at hα
-    simp [U, T, T₁, T₂, a₁, a₂, sub_eq_zero]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.coe_comp, LinearMap.coe_fst,
+      Function.comp_apply, smul_eq_mul, LinearMap.coe_snd, LinearMap.zero_apply, sub_eq_zero, T,
+      a₂, T₁, a₁, T₂]
     set β₁ : E₁ := IsPurelyInseparable.iterateFrobeniusₛₗ F E₁ K₁ p hr₁ α₁
     set β₂ : E₂ := IsPurelyInseparable.iterateFrobeniusₛₗ F E₂ K₂ p hr₂ α₂
     rw [trace_eq_finrank_mul_minpoly_nextCoeff, trace_eq_finrank_mul_minpoly_nextCoeff,
@@ -101,45 +110,24 @@ theorem not_isLocallyGenerated_of_findim [FiniteDimensional F K₁] [FiniteDimen
       IntermediateField.adjoin.finrank (.of_finite F β₂),
       IntermediateField.adjoin.finrank (.of_finite F β₁), hα]
     ring
-  /- Show `T ≠ 0` (equivalent to `U ≠ K₁ × K₂`). -/
-  · apply (not_congr <| LinearMap.ker_eq_top).mpr
-    by_cases ha : a₁ = 0 ∧ a₂ = 0
-    · exfalso
-      have a_coprime : Nat.Coprime a₁' a₂' := Nat.coprime_div_gcd_div_gcd <|
-        Nat.gcd_pos_of_pos_left b₂ (Module.finrank_pos (R := F) (M := E₁))
-      rcases ‹ExpChar F p› with _ | ⟨hp⟩
-      · simp [a₁, a₂] at ha
-        simp [ha] at a_coprime
-      · simp [a₁, a₂, CharP.cast_eq_zero_iff F p, ← Nat.dvd_gcd_iff, a_coprime,
-          hp.not_dvd_one] at ha
-    · rcases not_and_or.mp ha with ha₁ | ha₂
-      · obtain ⟨x, _⟩ := DFunLike.ne_iff.mp <| trace_comp_iterateFrobenius_ne_zero F p hr₂
-        exact DFunLike.ne_iff.mpr ⟨(0, x), by simpa [T, T₁, ha₁]⟩
-      · obtain ⟨x, _⟩ := DFunLike.ne_iff.mp <| trace_comp_iterateFrobenius_ne_zero F p hr₁
-        exact DFunLike.ne_iff.mpr ⟨(x, 0), by simpa [T, T₂, ha₂]⟩
-
-variable (F A) in
-/-- Uniform definition of `FiniteDimensional` to be used in the generic theorem.
-Original definition is:
-  FiniteDimensional (K V : Type*) [DivisionRing K] [AddCommGroup V] [Module K V] : Prop -/
-def UFiniteDimensional : Prop := FiniteDimensional F A
-
-variable (F) in
-/-- For finite-dimensional extensions `K₁`, `K₂` of `F`, the `F`-algebra `K₁ × K₂` is not
-locally generated. Version to be used with generic theorem. -/
-theorem not_isLocallyGenerated_of_findim' (fdK₁ : UFiniteDimensional F K₁)
-    (fdK₂ : UFiniteDimensional F K₂) : ¬isLocallyGenerated F (K₁ × K₂) :=
-  have : FiniteDimensional F K₁ := fdK₁
-  have : FiniteDimensional F K₂ := fdK₂
-  let p := ringExpChar F
-  have : ExpChar F p := inferInstance
-  not_isLocallyGenerated_of_findim p
+  /- But `T` is nonzero, since `a₁` and `a₂` cannot both vanish in `F`. -/
+  have ha : a₁ ≠ 0 ∨ a₂ ≠ 0 := by
+    by_contra! ha
+    simp only [a₁, a₂, CharP.cast_eq_zero_iff F (ringChar F)] at ha
+    have hd : 0 < d := Nat.gcd_pos_of_pos_left b₂ Module.finrank_pos
+    exact CharP.ringChar_ne_one <| Nat.dvd_one.mp <|
+      Nat.coprime_div_gcd_div_gcd hd ▸ Nat.dvd_gcd ha.1 ha.2
+  rcases ha with ha₁ | ha₂
+  · refine trace_comp_iterateFrobenius_ne_zero F p hr₂ (LinearMap.ext fun x ↦ ?_)
+    simpa [T, T₁, T₂, ha₁] using congr($hT (0, x))
+  · refine trace_comp_iterateFrobenius_ne_zero F p hr₁ (LinearMap.ext fun x ↦ ?_)
+    simpa [T, T₁, T₂, ha₂] using congr($hT (x, 0))
 
 /-- Finite-dimensional algebras are local if they are locally generated. -/
 theorem IsLocalRing.of_isLocallyGenerated_of_finiteDimensional [Nontrivial A]
-    [FiniteDimensional F A] (hLG : isLocallyGenerated F A) : IsLocalRing A :=
-  have h : UFiniteDimensional F A := ‹_›
-  .of_isLocallyGenerated (fun f hf hA ↦ hA.of_surjective f hf)
-    not_isLocallyGenerated_of_findim' h hLG
+    [FiniteDimensional F A] (hLG : IsLocallyGenerated F A) : IsLocalRing A :=
+  .of_isLocallyGenerated (Q := fun K _ _ ↦ FiniteDimensional F K)
+    (fun f hf ↦ .of_surjective f.toLinearMap hf)
+    (fun _ _ ↦ not_isLocallyGenerated_prod_of_finiteDimensional) hLG
 
 end FiniteDimensional
